@@ -1,0 +1,230 @@
+1. Minimum penalty for a shop 
+
+class Solution {
+    public int bestClosingTime(String customers) {
+        int[] yes=new int[customers.length()]; 
+        int[] no=new int[customers.length()];
+        int n=customers.length();
+        for(int i=0; i<n; i++)
+        {
+            if(customers.charAt(i)=='N') 
+            {
+                yes[i]++;   
+            }
+            if(i>0) yes[i]+=yes[i-1];
+        }
+        for(int i=n-1; i>=0; i--)
+        {
+            if(customers.charAt(i)=='Y') no[i]++;
+            if(i<n-1) no[i]+=no[i+1];
+        }
+        // System.out.println(Arrays.toString(yes));
+        // System.out.println(Arrays.toString(no));
+        int ans=0,penalty=Integer.MAX_VALUE;
+        for(int i=0; i<=n; i++)
+        {
+            int pen=0;
+            if(i>0) pen+=yes[i-1];
+            if(i<n) pen+=no[i]; 
+            if(pen<penalty) 
+            {
+                penalty=pen;
+                ans=i;
+            }
+        }
+    return ans;
+    }
+}
+
+2. Evaluate division
+
+class Solution {
+    public double[] calcEquation(List<List<String>> equations, double[] values, List<List<String>> queries) {
+        int n=equations.size();
+        Map<String,Map<String,Double>> gr=new HashMap<>();
+        for(int i=0; i<n; i++)
+        {
+            String a=equations.get(i).get(0);
+            String b=equations.get(i).get(1);
+            double val=values[i];
+            gr.putIfAbsent(a,new HashMap<>());
+            gr.putIfAbsent(b,new HashMap<>());
+            gr.get(a).put(b,val);
+            gr.get(b).put(a,1/val);
+        }
+        int i=0;
+        double res[]=new double[queries.size()];
+        for(List<String> l:queries)
+        {
+            String src=l.get(0);
+            String des=l.get(1);
+            double ans=dfs(src,des,gr,new HashSet());
+            res[i++]=ans;
+        }
+        return res;
+    }
+    double dfs(String cur,String tar,Map<String,Map<String,Double>> gr,HashSet<String> vis)
+    {
+        if(!gr.containsKey(cur) || !gr.containsKey(tar)) return -1.0;
+        if(cur.equals(tar)) return 1.0;
+        vis.add(cur);
+        for(Map.Entry<String,Double> en:gr.get(cur).entrySet())
+        {
+            if(vis.contains(en.getKey())) continue;
+            double ans=dfs(en.getKey(),tar,gr,vis);
+            if(ans!=-1.0) return ans*en.getValue();
+        }
+        return -1.0;
+    }
+}
+
+
+3. Cheapest Flights Within K Stops
+
+class Solution {
+    public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {
+        Map<Integer,Map<Integer,Integer>> gr=new HashMap<>();
+        for(int i[]:flights)
+        {
+            gr.putIfAbsent(i[0],new HashMap<>());
+            gr.get(i[0]).put(i[1],i[2]);
+        } 
+        int[] dist=new int[n];
+        Arrays.fill(dist,Integer.MAX_VALUE);
+        dist[src]=0;
+        Queue<int[]> q=new LinkedList<>();
+        q.add(new int[]{src,0,0});
+        int ans=Integer.MAX_VALUE;
+        while(!q.isEmpty())
+        {
+            int[] cur=q.poll();
+            int node=cur[0];
+            int cost=cur[1];
+            int step=cur[2];
+            if(!gr.containsKey(node)) continue;
+            for(Map.Entry<Integer,Integer> en:gr.get(node).entrySet())
+            {
+                int nei=en.getKey();
+                int wei=en.getValue();
+                if(step<=k && dist[nei]>wei+cost)
+                {
+                    dist[nei]=cost+wei;
+                    q.offer(new int[]{nei,cost+wei,step+1});
+                }
+            }
+        }
+        ans=dist[dst];
+    return ans==Integer.MAX_VALUE?-1:ans;
+    }
+}
+
+4. Optimal Account Balancing
+
+class Solution {
+    public int minTransfers(int[][] transactions) {
+        Map<Integer, Integer> map = new HashMap<>();
+        for (int[] t : transactions) {
+            map.put(t[0], map.getOrDefault(t[0], 0) - t[2]);
+            map.put(t[1], map.getOrDefault(t[1], 0) + t[2]);
+        }
+
+        List<Integer> balances = new ArrayList<>();
+        for (int v : map.values()) {
+            if (v != 0) balances.add(v);
+        }
+
+        return dfs(0, balances);
+    }
+
+    private int dfs(int idx, List<Integer> balances) {
+        while (idx < balances.size() && balances.get(idx) == 0) idx++;
+        if (idx == balances.size()) return 0;
+
+        int res = Integer.MAX_VALUE;
+        int curr = balances.get(idx);
+
+        for (int i = idx + 1; i < balances.size(); i++) {
+            if (curr * balances.get(i) < 0) {
+                balances.set(i, balances.get(i) + curr);
+                res = Math.min(res, 1 + dfs(idx + 1, balances));
+                balances.set(i, balances.get(i) - curr);
+                if (balances.get(i) + curr == 0) break;
+            }
+        }
+        return res;
+    }
+}
+
+
+5. Brace expansion
+
+class Solution {
+    public List<String> braceExpansionII(String s) {
+        Queue<String> q=new LinkedList<>();
+        int n=s.length();
+        q.offer(s);
+        TreeSet<String> ans=new TreeSet<>();
+        while(!q.isEmpty())
+        {
+            String cur=q.poll();
+            int left=-1,right=0;
+            while(right<cur.length())
+            {
+                if(cur.charAt(right)=='{') left=right;
+                if(cur.charAt(right)=='}') break;
+                right++;
+            }
+            if(left==-1) 
+            {
+                ans.add(cur);
+                continue;
+            }
+            String sub=cur.substring(left+1,right);
+            String[] ele=sub.split(",");
+            String lefts=cur.substring(0,left);
+            String rights=cur.substring(right+1);
+            for(String str:ele) q.add(lefts+str+rights);
+        }
+        List<String> list=new ArrayList<>();
+        for(String str:ans) list.add(str);
+        return list;
+    }
+}
+
+6. Parallel courses III
+
+class Solution {
+    public int minimumTime(int n, int[][] relations, int[] time) {
+        int indeg[]=new int[n],dp[]=new int[n];
+        HashMap<Integer,List<Integer>> gr=new HashMap<>();
+        for(int i[]:relations)
+        {
+            indeg[i[1]-1]++;
+            gr.putIfAbsent(i[0]-1,new ArrayList<>());
+            gr.get(i[0]-1).add(i[1]-1);
+        }
+        Queue<Integer> q=new LinkedList<>();
+        for(int i=0; i<n; i++) 
+        {
+            dp[i]=time[i];
+            if(indeg[i]==0) q.add(i);
+        }
+        while(!q.isEmpty())
+        {
+            // System.out.println(q);
+            int cur=q.poll();
+            if(gr.containsKey(cur))
+            {
+                for(int j:gr.get(cur)) 
+                {
+                    dp[j]=Math.max(dp[j],dp[cur]+time[j]);
+                    indeg[j]--;
+                    if(indeg[j]==0) q.add(j);
+                }
+            }
+        }
+        int ans=0;
+        for(int i:dp) ans=Math.max(ans,i);
+        return ans;
+    }
+}
